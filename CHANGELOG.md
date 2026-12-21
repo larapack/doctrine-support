@@ -2,7 +2,7 @@
 
 All notable changes to `larapack/doctrine-support` are documented in this file.
 
-## [Unreleased]
+## [1.0.0] - Unreleased
 
 ### Added
 - Support for Laravel 6, 7, 8, 9 and 10.
