@@ -13,7 +13,7 @@ trait CreatesSchemaManager
      *
      * DBAL 2 passes only the connection, DBAL 3 also passes the platform.
      *
-     * @param \Doctrine\DBAL\Connection                    $conn
+     * @param \Doctrine\DBAL\Connection                      $conn
      * @param \Doctrine\DBAL\Platforms\AbstractPlatform|null $platform
      *
      * @return \Larapack\DoctrineSupport\Managers\MySqlSchemaManager

@@ -5,7 +5,7 @@ namespace Larapack\DoctrineSupport\Managers;
 use Larapack\DoctrineSupport\Types\EnumType;
 
 // DBAL 3 renamed MySqlSchemaManager to MySQLSchemaManager. Extend whichever is installed.
-if (! class_exists(BaseMySqlSchemaManager::class, false)) {
+if (!class_exists(BaseMySqlSchemaManager::class, false)) {
     class_alias(
         class_exists('Doctrine\DBAL\Schema\MySQLSchemaManager')
             ? 'Doctrine\DBAL\Schema\MySQLSchemaManager'
@@ -44,7 +44,7 @@ class MySqlSchemaManager extends BaseMySqlSchemaManager
      */
     public static function parseEnumValues($type)
     {
-        if (! preg_match('/^enum\((.*)\)$/is', trim($type), $matches)) {
+        if (!preg_match('/^enum\((.*)\)$/is', trim($type), $matches)) {
             return [];
         }
 

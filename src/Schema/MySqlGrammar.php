@@ -19,7 +19,7 @@ class MySqlGrammar extends IlluminateMySqlGrammar
      */
     public function compileRenameColumn(Blueprint $blueprint, Fluent $command, Connection $connection)
     {
-        if (! static::supportsNativeRename($connection)) {
+        if (!static::supportsNativeRename($connection)) {
             return parent::compileRenameColumn($blueprint, $command, $connection);
         }
 

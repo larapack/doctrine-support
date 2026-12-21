@@ -68,7 +68,7 @@ class MySqlConnection extends IlluminateMySqlConnection
             $platform = $connection->getDatabasePlatform();
 
             foreach (static::$doctrineTypes as $name => $class) {
-                if (! Type::hasType($name)) {
+                if (!Type::hasType($name)) {
                     Type::addType($name, $class);
                 }
 

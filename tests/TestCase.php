@@ -17,17 +17,17 @@ abstract class TestCase extends Orchestra
     {
         $app['config']->set('database.default', 'mysql');
         $app['config']->set('database.connections.mysql', [
-            'driver' => 'mysql',
-            'host' => getenv('DB_HOST') ?: '127.0.0.1',
-            'port' => getenv('DB_PORT') ?: '3306',
-            'database' => getenv('DB_DATABASE') ?: 'testing',
-            'username' => getenv('DB_USERNAME') ?: 'root',
-            'password' => getenv('DB_PASSWORD') ?: '',
-            'charset' => 'utf8mb4',
+            'driver'    => 'mysql',
+            'host'      => getenv('DB_HOST') ?: '127.0.0.1',
+            'port'      => getenv('DB_PORT') ?: '3306',
+            'database'  => getenv('DB_DATABASE') ?: 'testing',
+            'username'  => getenv('DB_USERNAME') ?: 'root',
+            'password'  => getenv('DB_PASSWORD') ?: '',
+            'charset'   => 'utf8mb4',
             'collation' => 'utf8mb4_unicode_ci',
-            'prefix' => '',
-            'strict' => true,
-            'engine' => null,
+            'prefix'    => '',
+            'strict'    => true,
+            'engine'    => null,
         ]);
     }
 
