@@ -2,94 +2,56 @@
 
 namespace Larapack\DoctrineSupport\Managers;
 
-use Doctrine\DBAL\Schema\MySqlSchemaManager as DoctrineMySqlSchemaManager;
-use Doctrine\DBAL\Types\Type;
-use Illuminate\Support\Str;
-use Larapack\DoctrineSupport\Column;
+use Larapack\DoctrineSupport\Types\EnumType;
 
-class MySqlSchemaManager extends DoctrineMySqlSchemaManager
+// DBAL 3 renamed MySqlSchemaManager to MySQLSchemaManager. Extend whichever is installed.
+if (! class_exists(BaseMySqlSchemaManager::class, false)) {
+    class_alias(
+        class_exists('Doctrine\DBAL\Schema\MySQLSchemaManager')
+            ? 'Doctrine\DBAL\Schema\MySQLSchemaManager'
+            : 'Doctrine\DBAL\Schema\MySqlSchemaManager',
+        BaseMySqlSchemaManager::class
+    );
+}
+
+class MySqlSchemaManager extends BaseMySqlSchemaManager
 {
     /**
-     * Gets Table Column Definition for Enum Column Type.
+     * {@inheritdoc}
      *
-     * @param array $tableColumn
-     *
-     * @return \Doctrine\DBAL\Schema\Column
+     * Doctrine builds the column (defaults, nullability, collation, MariaDB
+     * quirks); we only attach the allowed values of `enum` columns.
      */
-    protected function getPortableTableEnumColumnDefinition(array $tableColumn)
+    protected function _getPortableTableColumnDefinition($tableColumn)
     {
-        $tableColumn = array_change_key_case($tableColumn, CASE_LOWER);
+        $column = parent::_getPortableTableColumnDefinition($tableColumn);
 
-        $dbType = strtolower($tableColumn['type']);
-        $dbType = strtok($dbType, '(), ');
+        if ($column->getType() instanceof EnumType) {
+            $keys = array_change_key_case($tableColumn, CASE_LOWER);
 
-        $type = $this->_platform->getDoctrineTypeMapping($dbType);
-
-        // In cases where not connected to a database DESCRIBE $table does not return 'Comment'
-        if (isset($tableColumn['comment'])) {
-            $type = $this->extractDoctrineTypeFromComment($tableColumn['comment'], $type);
-            $tableColumn['comment'] = $this->removeDoctrineTypeFromComment($tableColumn['comment'], $type);
+            $column->setPlatformOption('allowed', static::parseEnumValues($keys['type']));
         }
-
-        $options = [
-            'length'        => null,
-            'unsigned'      => false,
-            'fixed'         => null,
-            'default'       => isset($tableColumn['default']) ? $tableColumn['default'] : null,
-            'notnull'       => (bool) ($tableColumn['null'] != 'YES'),
-            'scale'         => null,
-            'precision'     => null,
-            'autoincrement' => false,
-            'comment'       => isset($tableColumn['comment']) && $tableColumn['comment'] !== ''
-                ? $tableColumn['comment']
-                : null,
-        ];
-
-        $column = new Column($tableColumn['field'], Type::getType($type), $options);
-
-        if (isset($tableColumn['collation'])) {
-            $column->setPlatformOption('collation', $tableColumn['collation']);
-        }
-
-        $column->setCustomSchemaOption('options', $this->getEnumOptions($tableColumn));
 
         return $column;
     }
 
     /**
-     * {@inheritdoc}
-     */
-    protected function _getPortableTableColumnDefinition($tableColumn)
-    {
-        $keys = array_change_key_case($tableColumn, CASE_LOWER);
-
-        $type = strtolower($keys['type']);
-        $type = strtok($type, '(), ');
-
-        $method = Str::camel("get_portable_table_{$type}_column_definition");
-
-        if (method_exists($this, $method)) {
-            return $this->$method($tableColumn);
-        }
-
-        return parent::_getPortableTableColumnDefinition($tableColumn);
-    }
-
-    /**
-     * Get enum options from the column.
+     * Get the allowed values from a column type such as `enum('a','b')`.
      *
-     * @param $tableColumn
+     * @param string $type
      *
      * @return array
      */
-    protected function getEnumOptions($tableColumn)
+    public static function parseEnumValues($type)
     {
-        $type = $tableColumn['type'];
-
-        if (Str::startsWith($type, 'enum(') && Str::endsWith($type, ')')) {
-            return explode("','", trim(substr($type, strlen('enum('), -1), "'"));
+        if (! preg_match('/^enum\((.*)\)$/is', trim($type), $matches)) {
+            return [];
         }
 
-        return [];
+        preg_match_all("/'((?:[^'\\\\]|''|\\\\.)*)'/s", $matches[1], $values);
+
+        return array_map(function ($value) {
+            return stripcslashes(str_replace("''", "'", $value));
+        }, $values[1]);
     }
 }

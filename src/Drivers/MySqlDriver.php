@@ -2,17 +2,12 @@
 
 namespace Larapack\DoctrineSupport\Drivers;
 
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Driver\PDOMySql\Driver;
-use Larapack\DoctrineSupport\Managers\MySqlSchemaManager;
+use Illuminate\Database\PDO\MySqlDriver as IlluminateMySqlDriver;
 
-class MySqlDriver extends Driver
+/**
+ * Used on Laravel 8+ with the driver Laravel ships for DBAL 3.
+ */
+class MySqlDriver extends IlluminateMySqlDriver
 {
-    /**
-     * {@inheritdoc}
-     */
-    public function getSchemaManager(Connection $conn)
-    {
-        return new MySqlSchemaManager($conn);
-    }
+    use CreatesSchemaManager;
 }
