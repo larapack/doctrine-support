@@ -1,0 +1,66 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        stack:
+          - { laravel: '6.*',  testbench: '4.*', dbal: '^2.10', php: '7.4' }
+          - { laravel: '7.*',  testbench: '5.*', dbal: '^2.10', php: '7.4' }
+          - { laravel: '8.*',  testbench: '6.*', dbal: '^2.10', php: '7.4' }
+          - { laravel: '8.*',  testbench: '6.*', dbal: '^3.0',  php: '8.1' }
+          - { laravel: '9.*',  testbench: '7.*', dbal: '^2.13', php: '8.1' }
+          - { laravel: '9.*',  testbench: '7.*', dbal: '^3.0',  php: '8.2' }
+          - { laravel: '10.*', testbench: '8.*', dbal: '^3.5.1', php: '8.1' }
+          - { laravel: '10.*', testbench: '8.*', dbal: '^3.5.1', php: '8.3' }
+        database: ['mysql:8.0', 'mariadb:10.11']
+
+    name: L${{ matrix.stack.laravel }} - DBAL ${{ matrix.stack.dbal }} - PHP ${{ matrix.stack.php }} - ${{ matrix.database }}
+
+    services:
+      database:
+        image: ${{ matrix.database }}
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: yes
+          MYSQL_DATABASE: testing
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: yes
+          MARIADB_DATABASE: testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 || healthcheck.sh --connect"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.stack.php }}
+          extensions: pdo_mysql
+          coverage: none
+
+      - name: Install dependencies
+        run: |
+          # Laravel 6 - 10 are end-of-life and have published security advisories,
+          # which Composer refuses to install by default. Allow them for the tests only.
+          composer config policy.advisories.block false
+          composer require "laravel/framework:${{ matrix.stack.laravel }}" "orchestra/testbench:${{ matrix.stack.testbench }}" "doctrine/dbal:${{ matrix.stack.dbal }}" --no-interaction --no-update
+          composer update --prefer-stable --no-interaction --no-progress
+
+      - name: Run tests
+        run: vendor/bin/phpunit
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: testing
+          DB_USERNAME: root

@@ -4,6 +4,10 @@ namespace Larapack\DoctrineSupport;
 
 use Doctrine\DBAL\Schema\Column as DoctrineColumn;
 
+/**
+ * Kept for backwards compatibility. The schema manager now returns
+ * Doctrine's own Column and stores enum values in the `allowed` option.
+ */
 class Column extends DoctrineColumn
 {
     /**
@@ -15,7 +19,7 @@ class Column extends DoctrineColumn
      */
     public function setAllowed(array $options)
     {
-        $this->setCustomSchemaOption('options', $options);
+        $this->setPlatformOption('allowed', $options);
 
         return $this;
     }

@@ -4,7 +4,6 @@ namespace Larapack\DoctrineSupport\Types;
 
 use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Types\Type;
-use Illuminate\Support\Arr;
 
 class EnumType extends Type
 {
@@ -13,12 +12,17 @@ class EnumType extends Type
     /**
      * {@inheritdoc}
      */
-    public function getSQLDeclaration(array $fieldDeclaration, AbstractPlatform $platform)
+    public function getSQLDeclaration(array $column, AbstractPlatform $platform)
     {
-        $options = Arr::get($fieldDeclaration, 'options', []);
-        $optionsString = count($options) ? "'".implode("','", $options)."'" : "''";
+        // `allowed` comes from Laravel's ->enum('name', [...]) and from the schema manager.
+        // `options` is kept for code written against earlier versions of this package.
+        $values = isset($column['allowed']) ? $column['allowed'] : (isset($column['options']) ? $column['options'] : []);
 
-        return "ENUM({$optionsString})";
+        if (empty($values)) {
+            return "ENUM('')";
+        }
+
+        return 'ENUM('.implode(', ', array_map([$platform, 'quoteStringLiteral'], $values)).')';
     }
 
     /**
