@@ -13,18 +13,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        stack:
           - { laravel: '6.*',  testbench: '4.*', dbal: '^2.10', php: '7.4' }
           - { laravel: '7.*',  testbench: '5.*', dbal: '^2.10', php: '7.4' }
           - { laravel: '8.*',  testbench: '6.*', dbal: '^2.10', php: '7.4' }
           - { laravel: '8.*',  testbench: '6.*', dbal: '^3.0',  php: '8.1' }
           - { laravel: '9.*',  testbench: '7.*', dbal: '^2.13', php: '8.1' }
           - { laravel: '9.*',  testbench: '7.*', dbal: '^3.0',  php: '8.2' }
-          - { laravel: '10.*', testbench: '8.*', dbal: '^3.0',  php: '8.1' }
-          - { laravel: '10.*', testbench: '8.*', dbal: '^3.0',  php: '8.3' }
+          - { laravel: '10.*', testbench: '8.*', dbal: '^3.5.1', php: '8.1' }
+          - { laravel: '10.*', testbench: '8.*', dbal: '^3.5.1', php: '8.3' }
         database: ['mysql:8.0', 'mariadb:10.11']
 
-    name: L${{ matrix.laravel }} - DBAL ${{ matrix.dbal }} - PHP ${{ matrix.php }} - ${{ matrix.database }}
+    name: L${{ matrix.stack.laravel }} - DBAL ${{ matrix.stack.dbal }} - PHP ${{ matrix.stack.php }} - ${{ matrix.database }}
 
     services:
       database:
@@ -45,13 +45,16 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: ${{ matrix.php }}
+          php-version: ${{ matrix.stack.php }}
           extensions: pdo_mysql
           coverage: none
 
       - name: Install dependencies
         run: |
-          composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" "doctrine/dbal:${{ matrix.dbal }}" --no-interaction --no-update
+          # Laravel 6 - 10 are end-of-life and have published security advisories,
+          # which Composer refuses to install by default. Allow them for the tests only.
+          composer config policy.advisories.block false
+          composer require "laravel/framework:${{ matrix.stack.laravel }}" "orchestra/testbench:${{ matrix.stack.testbench }}" "doctrine/dbal:${{ matrix.stack.dbal }}" --no-interaction --no-update
           composer update --prefer-stable --no-interaction --no-progress
 
       - name: Run tests
